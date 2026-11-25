@@ -69,7 +69,7 @@ public class JournalLine {
         this.debit = debit;
     }
 
-    public BigDecimal getCredit() {
+    public BigDecimal getCredit() { 
         return credit;
     }
 

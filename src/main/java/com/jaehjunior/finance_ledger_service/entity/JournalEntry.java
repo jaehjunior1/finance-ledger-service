@@ -4,6 +4,8 @@ package com.jaehjunior.finance_ledger_service.entity;
 import jakarta.persistence.*;
 import java.time.LocalDate;
 import java.time.OffsetDateTime;
+import java.util.ArrayList;
+import java.util.List;
 
 @Entity
 @Table(name = "journal_entries")
@@ -28,13 +30,30 @@ public class JournalEntry {
     @Column(name = "created_at", insertable = false, updatable = false)
     private OffsetDateTime createdAt;
 
+    @OneToMany(
+        mappedBy = "journalEntry",
+        cascade = CascadeType.ALL,
+        orphanRemoval = true
+    )
+    private List<JournalLine> journalLines = new ArrayList<>();
+
+        public List<JournalLine> getJournalLines() {
+        return journalLines;
+    }
+
+    public void setJournalLines(List<JournalLine> journalLines) {
+        this.journalLines = journalLines;
+    }
+
     public JournalEntry() {
     }
 
     public JournalEntry(String reference, String description,
-                        LocalDate transactionDate) {
+                    String status, LocalDate transactionDate) {
+
         this.reference = reference;
         this.description = description;
+        this.status = status;
         this.transactionDate = transactionDate;
     }
 
