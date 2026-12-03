@@ -23,10 +23,10 @@ public class JournalEntryController {
         this.journalEntryService = journalEntryService;
     }
 
-    @GetMapping("/test")
-    public ResponseEntity<String> testEndpoint() {
-        return ResponseEntity.ok("Finance Ledger API is working!");
-    }
+    // @GetMapping("/test")
+    // public ResponseEntity<String> testEndpoint() {
+    //     return ResponseEntity.ok("Finance Ledger API is working!");
+    // }
 
     @PostMapping
     public ResponseEntity<JournalEntryResponse> createJournalEntry(

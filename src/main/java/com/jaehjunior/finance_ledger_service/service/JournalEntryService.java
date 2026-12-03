@@ -13,6 +13,9 @@ import com.jaehjunior.finance_ledger_service.entity.LedgerAccount;
 import com.jaehjunior.finance_ledger_service.repository.JournalEntryRepository;
 import com.jaehjunior.finance_ledger_service.repository.LedgerAccountRepository;
 
+import com.jaehjunior.finance_ledger_service.exception.DuplicateReferenceException;
+import com.jaehjunior.finance_ledger_service.exception.ResourceNotFoundException;
+
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -36,7 +39,16 @@ public class JournalEntryService {
     @Transactional
     public JournalEntryResponse createJournalEntry(JournalEntryRequest request) {
 
+        if (journalEntryRepository.existsByReference(request.getReference())) {
+            throw new DuplicateReferenceException(
+                    "A journal entry with this reference already exists: "
+                            + request.getReference()
+            );
+        }
+
         validateJournalEntry(request);
+
+        // Keep the remaining code unchanged.
 
         JournalEntry entry = new JournalEntry(
                 request.getReference(),
@@ -86,11 +98,13 @@ public class JournalEntryService {
     }
 
     @Transactional(readOnly = true)
-    public JournalEntryResponse getJournalEntryById(Long id) {
+public JournalEntryResponse getJournalEntryById(Long id) {
 
         JournalEntry entry = journalEntryRepository.findById(id)
                 .orElseThrow(() ->
-                        new RuntimeException("Journal entry not found")
+                        new ResourceNotFoundException(
+                                "Journal entry not found with ID: " + id
+                        )
                 );
 
         return convertToResponse(entry);
