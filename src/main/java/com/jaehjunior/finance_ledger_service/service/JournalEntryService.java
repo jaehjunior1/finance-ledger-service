@@ -48,8 +48,6 @@ public class JournalEntryService {
 
         validateJournalEntry(request);
 
-        // Keep the remaining code unchanged.
-
         JournalEntry entry = new JournalEntry(
                 request.getReference(),
                 request.getDescription(),
@@ -62,7 +60,10 @@ public class JournalEntryService {
             LedgerAccount account = ledgerAccountRepository
                     .findById(lineRequest.getAccountId())
                     .orElseThrow(() ->
-                            new IllegalArgumentException("Ledger account not found")
+                            new ResourceNotFoundException(
+                                    "Ledger account not found with ID: "
+                                            + lineRequest.getAccountId()
+                            )
                     );
 
             JournalLine line = new JournalLine();
@@ -98,7 +99,7 @@ public class JournalEntryService {
     }
 
     @Transactional(readOnly = true)
-public JournalEntryResponse getJournalEntryById(Long id) {
+    public JournalEntryResponse getJournalEntryById(Long id) {
 
         JournalEntry entry = journalEntryRepository.findById(id)
                 .orElseThrow(() ->
@@ -108,6 +109,44 @@ public JournalEntryResponse getJournalEntryById(Long id) {
                 );
 
         return convertToResponse(entry);
+    }
+
+    @Transactional
+    public JournalEntryResponse postJournalEntry(Long id) {
+
+        JournalEntry entry = journalEntryRepository.findById(id)
+                .orElseThrow(() ->
+                        new ResourceNotFoundException(
+                                "Journal entry not found with ID: " + id
+                        )
+                );
+
+        if (!"DRAFT".equals(entry.getStatus())) {
+            throw new IllegalArgumentException(
+                    "Only draft journal entries can be posted."
+            );
+        }
+
+        JournalEntryRequest validationRequest = new JournalEntryRequest(
+                entry.getReference(),
+                entry.getDescription(),
+                entry.getTransactionDate(),
+                entry.getJournalLines().stream()
+                        .map(line -> new JournalLineRequest(
+                                line.getLedgerAccount().getId(),
+                                line.getDebit(),
+                                line.getCredit()
+                        ))
+                        .toList()
+        );
+
+        validateJournalEntry(validationRequest);
+
+        entry.setStatus("POSTED");
+
+        JournalEntry savedEntry = journalEntryRepository.save(entry);
+
+        return convertToResponse(savedEntry);
     }
 
     private JournalEntryResponse convertToResponse(JournalEntry entry) {

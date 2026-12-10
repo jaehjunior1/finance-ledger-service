@@ -1,7 +1,9 @@
+
 package com.jaehjunior.finance_ledger_service.entity;
 
-
 import jakarta.persistence.*;
+import org.hibernate.annotations.CreationTimestamp;
+
 import java.time.OffsetDateTime;
 
 @Entity
@@ -22,7 +24,8 @@ public class LedgerAccount {
     @Column(name = "account_type", nullable = false, length = 20)
     private AccountType accountType;
 
-    @Column(name = "created_at", insertable = false, updatable = false)
+    @CreationTimestamp
+    @Column(name = "created_at", nullable = false, updatable = false)
     private OffsetDateTime createdAt;
 
     public LedgerAccount() {
@@ -66,4 +69,3 @@ public class LedgerAccount {
         return createdAt;
     }
 }
-

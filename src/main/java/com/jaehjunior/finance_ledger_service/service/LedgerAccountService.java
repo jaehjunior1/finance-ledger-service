@@ -1,10 +1,14 @@
 
 package com.jaehjunior.finance_ledger_service.service;
 
+import com.jaehjunior.finance_ledger_service.dto.LedgerAccountRequest;
+import com.jaehjunior.finance_ledger_service.dto.LedgerAccountResponse;
 import com.jaehjunior.finance_ledger_service.entity.LedgerAccount;
+import com.jaehjunior.finance_ledger_service.exception.ResourceNotFoundException;
 import com.jaehjunior.finance_ledger_service.repository.LedgerAccountRepository;
 
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
 
@@ -13,24 +17,70 @@ public class LedgerAccountService {
 
     private final LedgerAccountRepository ledgerAccountRepository;
 
-    public LedgerAccountService(LedgerAccountRepository ledgerAccountRepository) {
+    public LedgerAccountService(
+            LedgerAccountRepository ledgerAccountRepository) {
         this.ledgerAccountRepository = ledgerAccountRepository;
     }
 
-    public LedgerAccount createAccount(LedgerAccount account) {
-        return ledgerAccountRepository.save(account);
+    @Transactional
+    public LedgerAccountResponse createAccount(LedgerAccountRequest request) {
+
+        LedgerAccount account = new LedgerAccount(
+                request.getAccountCode(),
+                request.getAccountName(),
+                request.getAccountType()
+        );
+
+        LedgerAccount savedAccount =
+                ledgerAccountRepository.saveAndFlush(account);
+
+        return getAccountById(savedAccount.getId());
     }
 
-    public List<LedgerAccount> getAllAccounts() {
-        return ledgerAccountRepository.findAll();
+    @Transactional(readOnly = true)
+    public List<LedgerAccountResponse> getAllAccounts() {
+
+        return ledgerAccountRepository.findAll()
+                .stream()
+                .map(this::convertToResponse)
+                .toList();
     }
 
-    public LedgerAccount getAccountById(Long id) {
-        return ledgerAccountRepository.findById(id)
-                .orElseThrow(() -> new RuntimeException("Account not found"));
+    @Transactional(readOnly = true)
+    public LedgerAccountResponse getAccountById(Long id) {
+
+        LedgerAccount account = ledgerAccountRepository.findById(id)
+                .orElseThrow(() ->
+                        new ResourceNotFoundException(
+                                "Ledger account not found with ID: " + id
+                        )
+                );
+
+        return convertToResponse(account);
     }
 
+    @Transactional
     public void deleteAccount(Long id) {
-        ledgerAccountRepository.deleteById(id);
+
+        LedgerAccount account = ledgerAccountRepository.findById(id)
+                .orElseThrow(() ->
+                        new ResourceNotFoundException(
+                                "Ledger account not found with ID: " + id
+                        )
+                );
+
+        ledgerAccountRepository.delete(account);
+    }
+
+    private LedgerAccountResponse convertToResponse(
+            LedgerAccount account) {
+
+        return new LedgerAccountResponse(
+                account.getId(),
+                account.getAccountCode(),
+                account.getAccountName(),
+                account.getAccountType(),
+                account.getCreatedAt()
+        );
     }
 }

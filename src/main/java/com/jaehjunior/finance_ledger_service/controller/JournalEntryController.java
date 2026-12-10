@@ -1,10 +1,9 @@
+
 package com.jaehjunior.finance_ledger_service.controller;
 
 import com.jaehjunior.finance_ledger_service.dto.JournalEntryRequest;
-
-import com.jaehjunior.finance_ledger_service.service.JournalEntryService;
-
 import com.jaehjunior.finance_ledger_service.dto.JournalEntryResponse;
+import com.jaehjunior.finance_ledger_service.service.JournalEntryService;
 
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -23,11 +22,6 @@ public class JournalEntryController {
         this.journalEntryService = journalEntryService;
     }
 
-    // @GetMapping("/test")
-    // public ResponseEntity<String> testEndpoint() {
-    //     return ResponseEntity.ok("Finance Ledger API is working!");
-    // }
-
     @PostMapping
     public ResponseEntity<JournalEntryResponse> createJournalEntry(
             @RequestBody JournalEntryRequest request) {
@@ -41,13 +35,26 @@ public class JournalEntryController {
     @GetMapping
     public ResponseEntity<List<JournalEntryResponse>> getAllJournalEntries() {
 
-        return ResponseEntity.ok(journalEntryService.getAllJournalEntries());
+        return ResponseEntity.ok(
+                journalEntryService.getAllJournalEntries()
+        );
     }
 
     @GetMapping("/{id}")
     public ResponseEntity<JournalEntryResponse> getJournalEntryById(
             @PathVariable Long id) {
 
-        return ResponseEntity.ok(journalEntryService.getJournalEntryById(id));
+        return ResponseEntity.ok(
+                journalEntryService.getJournalEntryById(id)
+        );
+    }
+
+    @PostMapping("/{id}/post")
+    public ResponseEntity<JournalEntryResponse> postJournalEntry(
+            @PathVariable Long id) {
+
+        return ResponseEntity.ok(
+                journalEntryService.postJournalEntry(id)
+        );
     }
 }
