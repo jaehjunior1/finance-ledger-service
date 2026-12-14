@@ -1,6 +1,7 @@
 
 package com.jaehjunior.finance_ledger_service.controller;
 
+import com.jaehjunior.finance_ledger_service.dto.AccountBalanceResponse;
 import com.jaehjunior.finance_ledger_service.dto.LedgerAccountRequest;
 import com.jaehjunior.finance_ledger_service.dto.LedgerAccountResponse;
 
@@ -8,6 +9,7 @@ import com.jaehjunior.finance_ledger_service.service.LedgerAccountService;
 
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
@@ -31,9 +33,7 @@ public class LedgerAccountController {
         LedgerAccountResponse account =
                 ledgerAccountService.createAccount(request);
 
-        return ResponseEntity
-                .status(HttpStatus.CREATED)
-                .body(account);
+        return ResponseEntity.status(HttpStatus.CREATED).body(account);
     }
 
     @GetMapping
@@ -50,6 +50,15 @@ public class LedgerAccountController {
 
         return ResponseEntity.ok(
                 ledgerAccountService.getAccountById(id)
+        );
+    }
+
+    @GetMapping("/{id}/balance")
+    public ResponseEntity<AccountBalanceResponse> getAccountBalance(
+            @PathVariable Long id) {
+
+        return ResponseEntity.ok(
+                ledgerAccountService.getAccountBalance(id)
         );
     }
 
