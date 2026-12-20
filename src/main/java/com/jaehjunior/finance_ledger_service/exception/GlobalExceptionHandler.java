@@ -1,6 +1,9 @@
 
 package com.jaehjunior.finance_ledger_service.exception;
 
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ProblemDetail;
@@ -9,6 +12,9 @@ import org.springframework.web.bind.annotation.RestControllerAdvice;
 
 @RestControllerAdvice
 public class GlobalExceptionHandler {
+
+    private static final Logger logger =
+            LoggerFactory.getLogger(GlobalExceptionHandler.class);
 
     @ExceptionHandler(DuplicateReferenceException.class)
     public ProblemDetail handleDuplicateReference(
@@ -56,6 +62,8 @@ public class GlobalExceptionHandler {
     public ProblemDetail handleDataIntegrityViolation(
             DataIntegrityViolationException ex) {
 
+        logger.error("Database integrity violation occurred.", ex);
+
         ProblemDetail problem = ProblemDetail.forStatusAndDetail(
                 HttpStatus.CONFLICT,
                 "The request conflicts with existing database records."
@@ -68,6 +76,8 @@ public class GlobalExceptionHandler {
 
     @ExceptionHandler(Exception.class)
     public ProblemDetail handleGeneralException(Exception ex) {
+
+        logger.error("Unexpected application error occurred.", ex);
 
         ProblemDetail problem = ProblemDetail.forStatusAndDetail(
                 HttpStatus.INTERNAL_SERVER_ERROR,
