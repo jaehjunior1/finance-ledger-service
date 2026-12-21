@@ -7,8 +7,11 @@ import org.slf4j.LoggerFactory;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ProblemDetail;
+
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
+import org.springframework.web.server.ResponseStatusException;
+import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
 
 @RestControllerAdvice
 public class GlobalExceptionHandler {
@@ -26,7 +29,6 @@ public class GlobalExceptionHandler {
         );
 
         problem.setTitle("Duplicate Transaction Reference");
-
         return problem;
     }
 
@@ -40,7 +42,36 @@ public class GlobalExceptionHandler {
         );
 
         problem.setTitle("Resource Not Found");
+        return problem;
+    }
 
+    @ExceptionHandler(ResponseStatusException.class)
+    public ProblemDetail handleResponseStatusException(
+            ResponseStatusException ex) {
+
+        String detail = ex.getReason() != null
+                ? ex.getReason()
+                : "The request could not be completed.";
+
+        ProblemDetail problem = ProblemDetail.forStatusAndDetail(
+                ex.getStatusCode(),
+                detail
+        );
+
+        problem.setTitle("Request Failed");
+        return problem;
+    }
+
+    @ExceptionHandler(MethodArgumentTypeMismatchException.class)
+    public ProblemDetail handleTypeMismatch(
+            MethodArgumentTypeMismatchException ex) {
+
+        ProblemDetail problem = ProblemDetail.forStatusAndDetail(
+                HttpStatus.BAD_REQUEST,
+                "Invalid value supplied for parameter: " + ex.getName()
+        );
+
+        problem.setTitle("Invalid Request Parameter");
         return problem;
     }
 
@@ -54,7 +85,6 @@ public class GlobalExceptionHandler {
         );
 
         problem.setTitle("Invalid Request");
-
         return problem;
     }
 
@@ -70,7 +100,6 @@ public class GlobalExceptionHandler {
         );
 
         problem.setTitle("Database Conflict");
-
         return problem;
     }
 
@@ -85,7 +114,6 @@ public class GlobalExceptionHandler {
         );
 
         problem.setTitle("Internal Server Error");
-
         return problem;
     }
 }
