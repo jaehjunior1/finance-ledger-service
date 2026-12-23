@@ -1,3 +1,4 @@
+
 package com.jaehjunior.finance_ledger_service.service;
 
 import com.jaehjunior.finance_ledger_service.dto.PaymentRequest;
@@ -47,11 +48,40 @@ public class PaymentService {
     }
 
     @Transactional
-    public PaymentResponse createPayment(PaymentRequest request) {
+    public PaymentResponse createPayment(
+            PaymentRequest request,
+            String idempotencyKey) {
 
         validatePayment(request);
+        validateIdempotencyKey(idempotencyKey);
 
         String paymentReference = request.getPaymentReference().trim();
+        String key = idempotencyKey.trim();
+
+        // First check: has this request already been processed?
+        Payment existingPayment = paymentRepository
+                .findByIdempotencyKey(key)
+                .orElse(null);
+
+        if (existingPayment != null) {
+            return handleExistingPayment(existingPayment, request);
+        }
+
+        // Lock invoice to protect its outstanding balance.
+        Invoice invoice = invoiceRepository
+                .findByIdForUpdate(request.getInvoiceId())
+                .orElseThrow(() -> new ResourceNotFoundException(
+                        "Invoice not found with ID: " + request.getInvoiceId()
+                ));
+
+        // Second check after obtaining invoice lock.
+        existingPayment = paymentRepository
+                .findByIdempotencyKey(key)
+                .orElse(null);
+
+        if (existingPayment != null) {
+            return handleExistingPayment(existingPayment, request);
+        }
 
         if (paymentRepository.existsByPaymentReference(paymentReference)) {
             throw new DuplicateReferenceException(
@@ -59,12 +89,6 @@ public class PaymentService {
                             + paymentReference
             );
         }
-
-        Invoice invoice = invoiceRepository
-                .findByIdForUpdate(request.getInvoiceId())
-                .orElseThrow(() -> new ResourceNotFoundException(
-                        "Invoice not found with ID: " + request.getInvoiceId()
-                ));
 
         BigDecimal outstandingAmount = invoice.getTotalAmount()
                 .subtract(invoice.getAmountPaid());
@@ -97,12 +121,13 @@ public class PaymentService {
         Payment payment = new Payment();
 
         payment.setPaymentReference(paymentReference);
+        payment.setIdempotencyKey(key);
         payment.setInvoice(invoice);
         payment.setAmount(request.getAmount());
         payment.setPaymentDate(request.getPaymentDate());
         payment.setPaymentMethod(request.getPaymentMethod());
 
-        Payment savedPayment = paymentRepository.save(payment);
+        Payment savedPayment = paymentRepository.saveAndFlush(payment);
 
         BigDecimal newAmountPaid = invoice.getAmountPaid()
                 .add(request.getAmount());
@@ -143,6 +168,47 @@ public class PaymentService {
         journalEntryService.postJournalEntry(journalEntry.getId());
 
         return convertToResponse(savedPayment);
+    }
+
+    private PaymentResponse handleExistingPayment(
+            Payment existingPayment,
+            PaymentRequest request) {
+
+        boolean sameRequest =
+                existingPayment.getPaymentReference()
+                        .equals(request.getPaymentReference().trim())
+                && existingPayment.getInvoice().getId()
+                        .equals(request.getInvoiceId())
+                && existingPayment.getAmount()
+                        .compareTo(request.getAmount()) == 0
+                && existingPayment.getPaymentDate()
+                        .equals(request.getPaymentDate())
+                && existingPayment.getPaymentMethod()
+                        == request.getPaymentMethod();
+
+        if (!sameRequest) {
+            throw new DuplicateReferenceException(
+                    "This Idempotency-Key has already been used "
+                            + "with different payment details."
+            );
+        }
+
+        return convertToResponse(existingPayment);
+    }
+
+    private void validateIdempotencyKey(String key) {
+
+        if (key == null || key.isBlank()) {
+            throw new IllegalArgumentException(
+                    "Idempotency-Key header is required."
+            );
+        }
+
+        if (key.trim().length() > 100) {
+            throw new IllegalArgumentException(
+                    "Idempotency-Key cannot exceed 100 characters."
+            );
+        }
     }
 
     @Transactional(readOnly = true)

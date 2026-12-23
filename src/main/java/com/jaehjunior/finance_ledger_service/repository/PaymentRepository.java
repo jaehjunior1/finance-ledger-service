@@ -1,3 +1,4 @@
+
 package com.jaehjunior.finance_ledger_service.repository;
 
 import com.jaehjunior.finance_ledger_service.entity.Payment;
@@ -12,6 +13,8 @@ public interface PaymentRepository extends JpaRepository<Payment, Long> {
     boolean existsByPaymentReference(String paymentReference);
 
     Optional<Payment> findByPaymentReference(String paymentReference);
+
+    Optional<Payment> findByIdempotencyKey(String idempotencyKey);
 
     List<Payment> findAllByOrderByPaymentDateDesc();
 

@@ -1,3 +1,4 @@
+
 package com.jaehjunior.finance_ledger_service.controller;
 
 import com.jaehjunior.finance_ledger_service.dto.PaymentRequest;
@@ -22,9 +23,11 @@ public class PaymentController {
 
     @PostMapping
     public ResponseEntity<PaymentResponse> createPayment(
+            @RequestHeader("Idempotency-Key") String idempotencyKey,
             @RequestBody PaymentRequest request) {
 
-        PaymentResponse response = paymentService.createPayment(request);
+        PaymentResponse response =
+                paymentService.createPayment(request, idempotencyKey);
 
         return ResponseEntity
                 .status(HttpStatus.CREATED)

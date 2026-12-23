@@ -1,3 +1,4 @@
+
 package com.jaehjunior.finance_ledger_service.entity;
 
 import jakarta.persistence.*;
@@ -18,6 +19,9 @@ public class Payment {
     @Column(name = "payment_reference", nullable = false,
             unique = true, length = 80)
     private String paymentReference;
+
+    @Column(name = "idempotency_key", unique = true, length = 100)
+    private String idempotencyKey;
 
     @ManyToOne(fetch = FetchType.LAZY, optional = false)
     @JoinColumn(name = "invoice_id", nullable = false)
@@ -50,6 +54,14 @@ public class Payment {
 
     public void setPaymentReference(String paymentReference) {
         this.paymentReference = paymentReference;
+    }
+
+    public String getIdempotencyKey() {
+        return idempotencyKey;
+    }
+
+    public void setIdempotencyKey(String idempotencyKey) {
+        this.idempotencyKey = idempotencyKey;
     }
 
     public Invoice getInvoice() {
