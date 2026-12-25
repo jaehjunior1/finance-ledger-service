@@ -1,4 +1,3 @@
-
 package com.jaehjunior.finance_ledger_service.service;
 
 import com.jaehjunior.finance_ledger_service.dto.PaymentRequest;
@@ -34,17 +33,20 @@ public class PaymentService {
     private final InvoiceRepository invoiceRepository;
     private final LedgerAccountRepository ledgerAccountRepository;
     private final JournalEntryService journalEntryService;
+    private final AuditLogService auditLogService;
 
     public PaymentService(
             PaymentRepository paymentRepository,
             InvoiceRepository invoiceRepository,
             LedgerAccountRepository ledgerAccountRepository,
-            JournalEntryService journalEntryService) {
+            JournalEntryService journalEntryService,
+            AuditLogService auditLogService) {
 
         this.paymentRepository = paymentRepository;
         this.invoiceRepository = invoiceRepository;
         this.ledgerAccountRepository = ledgerAccountRepository;
         this.journalEntryService = journalEntryService;
+        this.auditLogService = auditLogService;
     }
 
     @Transactional
@@ -166,6 +168,17 @@ public class PaymentService {
                 journalEntryService.createJournalEntry(journalRequest);
 
         journalEntryService.postJournalEntry(journalEntry.getId());
+
+        // Record the audit event only for a newly created payment.
+        auditLogService.record(
+                "PAYMENT_RECORDED",
+                "PAYMENT",
+                savedPayment.getId(),
+                "Payment " + paymentReference
+                        + " recorded for invoice "
+                        + invoice.getInvoiceNumber()
+                        + " with amount " + savedPayment.getAmount()
+        );
 
         return convertToResponse(savedPayment);
     }
