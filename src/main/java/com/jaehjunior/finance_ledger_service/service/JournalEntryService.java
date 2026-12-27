@@ -1,4 +1,3 @@
-
 package com.jaehjunior.finance_ledger_service.service;
 
 import com.jaehjunior.finance_ledger_service.dto.JournalEntryRequest;
@@ -27,17 +26,21 @@ public class JournalEntryService {
 
     private final JournalEntryRepository journalEntryRepository;
     private final LedgerAccountRepository ledgerAccountRepository;
+    private final AuditLogService auditLogService;
 
     public JournalEntryService(
             JournalEntryRepository journalEntryRepository,
-            LedgerAccountRepository ledgerAccountRepository) {
+            LedgerAccountRepository ledgerAccountRepository,
+            AuditLogService auditLogService) {
 
         this.journalEntryRepository = journalEntryRepository;
         this.ledgerAccountRepository = ledgerAccountRepository;
+        this.auditLogService = auditLogService;
     }
 
     @Transactional
-    public JournalEntryResponse createJournalEntry(JournalEntryRequest request) {
+    public JournalEntryResponse createJournalEntry(
+            JournalEntryRequest request) {
 
         if (journalEntryRepository.existsByReference(request.getReference())) {
             throw new DuplicateReferenceException(
@@ -145,6 +148,14 @@ public class JournalEntryService {
         entry.setStatus("POSTED");
 
         JournalEntry savedEntry = journalEntryRepository.save(entry);
+
+        auditLogService.record(
+                "JOURNAL_ENTRY_POSTED",
+                "JOURNAL_ENTRY",
+                savedEntry.getId(),
+                "Journal entry " + savedEntry.getReference()
+                        + " posted successfully."
+        );
 
         return convertToResponse(savedEntry);
     }

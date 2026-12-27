@@ -1,4 +1,3 @@
-
 package com.jaehjunior.finance_ledger_service.service;
 
 import com.jaehjunior.finance_ledger_service.dto.InvoiceRequest;
@@ -30,15 +29,18 @@ public class InvoiceService {
     private final InvoiceRepository invoiceRepository;
     private final LedgerAccountRepository ledgerAccountRepository;
     private final JournalEntryService journalEntryService;
+    private final AuditLogService auditLogService;
 
     public InvoiceService(
             InvoiceRepository invoiceRepository,
             LedgerAccountRepository ledgerAccountRepository,
-            JournalEntryService journalEntryService) {
+            JournalEntryService journalEntryService,
+            AuditLogService auditLogService) {
 
         this.invoiceRepository = invoiceRepository;
         this.ledgerAccountRepository = ledgerAccountRepository;
         this.journalEntryService = journalEntryService;
+        this.auditLogService = auditLogService;
     }
 
     @Transactional
@@ -105,6 +107,15 @@ public class InvoiceService {
                 journalEntryService.createJournalEntry(journalRequest);
 
         journalEntryService.postJournalEntry(journalEntry.getId());
+
+        auditLogService.record(
+                "INVOICE_CREATED",
+                "INVOICE",
+                savedInvoice.getId(),
+                "Invoice " + savedInvoice.getInvoiceNumber()
+                        + " created with total amount "
+                        + savedInvoice.getTotalAmount()
+        );
 
         return convertToResponse(savedInvoice);
     }
